@@ -179,8 +179,6 @@ async def clipboard_websocket_endpoint(
         DeviceDB.user_id == str(u_id_str)
     ).first()
 
-    print("DEVICE FOUND: ", device, "USER_ID:", user_id, "DEVICE_ID:", device_id)
-
     if not device:
         await websocket.send_text(json.dumps({"type": "error", "message": "Dispositivo ou usuário não cadastrado no banco."}))
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
@@ -198,7 +196,6 @@ async def clipboard_websocket_endpoint(
 
         while True:
             data_raw = await websocket.receive_text()
-            print("DADOS RECEBIDOS: ", data_raw)
             try:
                 data = json.loads(data_raw)
                 if data.get("type") == "sync_request":
