@@ -279,7 +279,7 @@ function updateStatus(text, bgClass, textClass, dotClass) {
 btnCopy.addEventListener('click', async () => {
     const text = clipboardDisplay.value;
     if (!text) return;
-    await copyToClipboard(text);
+    await copyToClipboard(text, btnCopy);
 });
 
 btnSend.addEventListener('click', () => {
@@ -370,8 +370,8 @@ function renderHistory() {
             </div>
         `;
 
-        itemEl.querySelector('.btn-copy-item').addEventListener('click', async () => {
-            await copyToClipboard(item.content);
+        itemEl.querySelector('.btn-copy-item').addEventListener('click', async (e) => {
+            await copyToClipboard(item.content, e.currentTarget);
         });
 
         itemEl.querySelector('.btn-delete-item').addEventListener('click', () => {
@@ -388,19 +388,40 @@ function escapeHtml(str) {
     }[match]));
 }
 
-async function copyToClipboard(text) {
+async function copyToClipboard(text, button) {
+    let copied = true;
     try {
         await navigator.clipboard.writeText(text);
-        alert('Copiado para a área de transferência!');
     } catch {
         const tempTextArea = document.createElement('textarea');
         tempTextArea.value = text;
         document.body.appendChild(tempTextArea);
         tempTextArea.select();
-        document.execCommand('copy');
+        copied = document.execCommand('copy');
         document.body.removeChild(tempTextArea);
-        alert('Copiado!');
     }
+
+    if (copied) {
+        showCopiedFeedback(button);
+    } else {
+        alert('Não foi possível copiar o texto.');
+    }
+}
+
+const copiedFeedback = new WeakMap(); // botão -> { label, timer }
+
+function showCopiedFeedback(button) {
+    // Em cliques repetidos, preserva o texto original e reinicia a contagem
+    const previous = copiedFeedback.get(button);
+    if (previous) clearTimeout(previous.timer);
+    const label = previous ? previous.label : button.innerHTML;
+
+    button.textContent = 'COPIADO!';
+    const timer = setTimeout(() => {
+        button.innerHTML = label;
+        copiedFeedback.delete(button);
+    }, 3000);
+    copiedFeedback.set(button, { label, timer });
 }
 
 // --- INICIALIZAÇÃO DO SERVICE WORKER (PWA) ---
